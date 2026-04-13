@@ -1,0 +1,81 @@
+﻿@{
+    ViewData["Title"] = "Public Holidays Finder";
+}
+
+<h2>Public Holidays Finder</h2>
+
+<div style="margin-bottom: 15px;">
+    Country Code:
+    <input type="text" id="countryCode" />
+
+    Year:
+    <input type="text" id="year" />
+
+    <button type="button" onclick="fetchHolidays()">Submit</button>
+</div>
+
+<div id="message"></div>
+<div id="result"></div>
+
+<script>
+    async function fetchHolidays() {
+        const countryCode = document.getElementById("countryCode").value.trim().toUpperCase();
+        const year = document.getElementById("year").value.trim();
+        const resultDiv = document.getElementById("result");
+        const messageDiv = document.getElementById("message");
+
+        resultDiv.innerHTML = "";
+        messageDiv.innerHTML = "";
+
+        if (!countryCode || !year) {
+            messageDiv.innerHTML = "<p>Please enter both country code and year.</p>";
+            return;
+        }
+
+        try {
+            const response = await fetch(`/Home/GetHolidays?countryCode=${countryCode}&year=${year}`);
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                messageDiv.innerHTML = `<p>Error: ${errorText}</p>`;
+                return;
+            }
+
+            const holidays = await response.json();
+
+            if (!holidays || holidays.length === 0) {
+                messageDiv.innerHTML = "<p>No holidays found.</p>";
+                return;
+            }
+
+            let table = `
+                <table border="1" cellpadding="8" cellspacing="0">
+                    <tr>
+                        <th>Date</th>
+                        <th>Name</th>
+                        <th>Local Name</th>
+                        <th>Country</th>
+                        <th>Global</th>
+                    </tr>
+            `;
+
+                holidays.forEach(h => {
+        table += `
+            <tr>
+                <td>${new Date(h.date).toLocaleDateString()}</td>
+                <td>${h.name ?? ""}</td>
+                <td>${h.localName ?? ""}</td>
+                <td>${h.countryCode ?? ""}</td>
+                <td>${h.global ? "True" : "False"}</td>
+            </tr>
+        `;
+    });
+
+            table += "</table>";
+            resultDiv.innerHTML = table;
+
+        } catch (error) {
+            messageDiv.innerHTML = `<p>Error: ${error.message}</p>`;
+        }
+    }
+</script>
